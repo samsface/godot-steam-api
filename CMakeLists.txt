@@ -6,6 +6,19 @@ if(APPLE)
   set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
 endif()
 
+set(STEAM_SDK_PATH "lib/steam-sdk" CACHE STRING "Steam SDK path")
+
+if(APPLE)
+  find_library(STEAM_API NAMES steam_api libsteam_api
+    PATHS "${STEAM_SDK_PATH}/redistributable_bin/osx" REQUIRED)
+elseif(WIN32)
+  find_library(STEAM_API NAMES steam_api64 steam_api
+    PATHS "${STEAM_SDK_PATH}/redistributable_bin/win64" REQUIRED)
+else()
+  find_library(STEAM_API NAMES steam_api libsteam_api
+    PATHS "${STEAM_SDK_PATH}/redistributable_bin/linux64" REQUIRED)
+endif()
+
 # Newer godot-cpp revisions require this explicitly. Godot 4.7 is the default
 # target; override it with -DGODOTCPP_API_VERSION=4.x for another supported API.
 set(GODOTCPP_API_VERSION "4.7" CACHE STRING "Godot API version for godot-cpp bindings")
@@ -22,34 +35,13 @@ endif()
 
 add_subdirectory(lib/godot-cpp)
 
-# Steamworks is proprietary and deliberately not bundled with this repository.
-# Download it from Steamworks and point this cache variable at the SDK root.
-set(STEAM_SDK_PATH "${CMAKE_CURRENT_LIST_DIR}/lib/steam-sdk" CACHE PATH "Path to the Steamworks SDK")
-find_path(STEAMWORKS_INCLUDE_DIR steam/steam_api.h
-  PATHS "${STEAM_SDK_PATH}/public"
-  REQUIRED)
-
-if(APPLE)
-  find_library(STEAM_API_LIBRARY NAMES steam_api libsteam_api
-    PATHS "${STEAM_SDK_PATH}/redistributable_bin/osx" REQUIRED)
-  set(STEAM_RUNTIME_FILE "${STEAM_SDK_PATH}/redistributable_bin/osx/libsteam_api.dylib")
-elseif(WIN32)
-  find_library(STEAM_API_LIBRARY NAMES steam_api64 steam_api
-    PATHS "${STEAM_SDK_PATH}/redistributable_bin/win64" REQUIRED)
-  set(STEAM_RUNTIME_FILE "${STEAM_SDK_PATH}/redistributable_bin/win64/steam_api64.dll")
-else()
-  find_library(STEAM_API_LIBRARY NAMES steam_api libsteam_api
-    PATHS "${STEAM_SDK_PATH}/redistributable_bin/linux64" REQUIRED)
-  set(STEAM_RUNTIME_FILE "${STEAM_SDK_PATH}/redistributable_bin/linux64/libsteam_api.so")
-endif()
-
 add_library(steam_bridge SHARED
   src/register_types.cpp
   src/steam_api_gd.cpp
 )
 
-target_include_directories(steam_bridge PRIVATE "${STEAMWORKS_INCLUDE_DIR}")
-target_link_libraries(steam_bridge PRIVATE godot-cpp "${STEAM_API_LIBRARY}")
+target_include_directories(steam_bridge PRIVATE ${STEAM_SDK_PATH}/public)
+target_link_libraries(steam_bridge PRIVATE godot-cpp "${STEAM_API}")
 
 if(UNIX AND NOT APPLE)
   target_link_libraries(steam_bridge PRIVATE dl)
@@ -63,5 +55,3 @@ set_target_properties(steam_bridge PROPERTIES
 )
 
 install(TARGETS steam_bridge DESTINATION .)
-# Installed beside the extension for editor/debug loading; ignored by Git.
-install(FILES "${STEAM_RUNTIME_FILE}" DESTINATION .)
