@@ -1,0 +1,13 @@
+[configuration]
+
+entry_symbol = "steam_bridge_library_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+
+linux.debug.x86_64 = "res://addons/steam_bridge/libsteam_bridge.so"
+linux.release.x86_64 = "res://addons/steam_bridge/libsteam_bridge.so"
+windows.debug.x86_64 = "res://addons/steam_bridge/steam_bridge.dll"
+windows.release.x86_64 = "res://addons/steam_bridge/steam_bridge.dll"
+macos.debug = "res://addons/steam_bridge/libsteam_bridge.dylib"
+macos.release = "res://addons/steam_bridge/libsteam_bridge.dylib"

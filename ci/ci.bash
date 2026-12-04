@@ -1,21 +1,11 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
 mkdir -p work
-cd work
+cmake -S . -B work/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/work/install/lib"
+cmake --build work/build --config Release --target install
 
-cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/lib
-cmake --build . --config Release --target install
-
-unameOut="$(uname -s)"
-case "${unameOut}" in
-    Linux*)     machine=linux;;
-    Darwin*)    machine=macos;;
-    CYGWIN*)    machine=windows;;
-    MINGW*)     machine=windows;;
-    *)          machine="${unameOut}"
+case "$(uname -s)" in
+  Linux*) strip work/install/lib/*.so ;;
+  Darwin*) strip -x work/install/lib/*.dylib ;;
 esac
-echo ${machine}
-
-if [ "${machine}" = "linux" ]; then
-  strip install/lib/*
-fi
